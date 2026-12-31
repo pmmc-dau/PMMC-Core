@@ -2,7 +2,7 @@ from datetime import date, time
 
 from fastapi import APIRouter
 
-from app.models.event import Clash, Event, EventForm
+from app.models.event import Clash, CoveringChange, Event, EventChange, EventForm
 from app.services.coverage import find_busy, find_clashes
 from app.services.events import add_event, change_covering, change_event, delete_event, find_event, find_events
 from app.services.people import CurrentPerson, PmmcAccount
@@ -46,15 +46,15 @@ def add(person: PmmcAccount, event: EventForm) -> Event:
 
 
 @router.put("/{event_id}")
-def change(person: PmmcAccount, event_id: int, event: EventForm) -> Event:
-    """Replaces all the details. A fest moved to new dates takes its events along."""
+def change(person: PmmcAccount, event_id: int, event: EventChange) -> Event:
+    """Changes only the details that are sent. A fest moved to new dates takes its events along."""
     return change_event(event_id, event)
 
 
 @router.put("/{event_id}/covering")
-def covering(person: PmmcAccount, event_id: int, member_ids: list[int]) -> Event:
-    """Sets who is covering the event. Send everyone's id, not only the new ones."""
-    return change_covering(event_id, member_ids)
+def covering(person: PmmcAccount, event_id: int, change: CoveringChange) -> Event:
+    """Adds and removes people. Everyone else who is covering the event stays."""
+    return change_covering(event_id, change)
 
 
 @router.delete("/{event_id}", status_code=204)

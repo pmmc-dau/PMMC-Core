@@ -99,7 +99,8 @@ def test_splitting_a_folder(client, ids, event):
     assert client.delete(f"/api/parts/{first['id']}", headers=PMMC).status_code == 204
     assert client.delete(f"/api/parts/{first['id']}", headers=PMMC).status_code == 404
     assert client.delete(f"/api/parts/{second['id']}", headers=PMMC).status_code == 422  # the only one left
-    assert part(client, event) == second | {"number": None}  # not split any more
+    # Not split any more, so it is all the photos.
+    assert part(client, event) == second | {"number": None, "description": ""}
 
 
 def test_videos_cannot_be_split(client, event):

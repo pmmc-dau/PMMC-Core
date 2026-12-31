@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>PMMC</title>
+    <meta name="description" content="Private team site of the Photography and Movie Making Club" />
+    <meta name="robots" content="noindex, nofollow" />
+    <meta name="theme-color" content="#f3f4f6" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#131314" media="(prefers-color-scheme: dark)" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="PMMC" />
+    <meta property="og:title" content="PMMC" />
+    <meta property="og:description" content="Private team site of the Photography and Movie Making Club" />
+    <meta property="og:image" content="/opengraph-image.png" />
+    <meta property="og:image:alt" content="PMMC logo, Photography and Movie Making Club" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="icon" href="/favicon.ico?v=2" />
+    <script>
+      // Runs before anything is drawn, so the page never flashes in the wrong colours.
+      const theme = localStorage.theme ?? (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+      document.documentElement.dataset.theme = theme;
+      for (const meta of document.querySelectorAll("meta[name=theme-color]")) meta.content = theme === "dark" ? "#131314" : "#f3f4f6"; // --base in style.css
+    </script>
+  </head>
+  <body>
+    <div id="root"><p role="status" class="loading grid min-h-svh place-items-center text-sm text-(--tx2)">Loading</p></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

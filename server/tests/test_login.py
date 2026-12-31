@@ -2,11 +2,11 @@ import time
 
 import jwt
 import pytest
-from cryptography.hazmat.primitives.asymmetric import ec
+from cryptography.hazmat.primitives.asymmetric import ec, rsa
 
 from app.commands.migrate import migrate
 from app.core import security
-from tests.conftest import login
+from tests.conftest import add_google_account, login, user_id
 
 
 @pytest.fixture
@@ -59,6 +59,37 @@ def test_bad_logins_are_refused(client, headers):
 
 def test_only_google_logins_count(client):
     assert me(client, login("club@example.com", app_metadata={"provider": "email"})).status_code == 403
+
+
+def test_the_google_account_itself_is_checked(client, db, asha):
+    # Someone else's login, with the email changed to one that may come in.
+    for address in ("club@example.com", "asha@example.com"):
+        assert me(client, login(address, sub=user_id("stranger@example.com"))).status_code == 403
+        assert me(client, login(address, sub=user_id("nobody@example.com"))).status_code == 403
+    # An email account with the right address is not a Google account.
+    db.execute("truncate auth.identities")
+    add_google_account(db, "club@example.com", provider="email")
+    assert me(client, login("club@example.com")).status_code == 403
+
+
+def test_odd_logins_are_refused(client, db, asha):
+    key = rsa.generate_private_key(65537, 2048)
+    claims = jwt.decode(login("club@example.com")["Authorization"][7:], options={"verify_signature": False})
+    forged = {"Authorization": "Bearer " + jwt.encode(claims, key, "RS256", {"kid": "ours"})}
+    assert me(client, forged).status_code == 401
+    assert me(client, login("club@example.com", sub=None)).status_code == 401
+    assert me(client, login("club@example.com", email=None)).status_code == 403
+    assert me(client, login("club@example.com", app_metadata=None)).status_code == 403
+    db.execute("insert into team.members (name, email) values ('Kim', 'kim@example.com')")
+    add_google_account(db, "kim@example.com")
+    assert me(client, login("kim@example.com", email="\u212aim@example.com")).status_code == 403  # the Kelvin sign, not a K
+
+
+def test_a_login_from_the_future_blames_the_clock(client):
+    for claim in ("iat", "nbf"):
+        answer = me(client, login("club@example.com", **{claim: time.time() + 600}))
+        assert (answer.status_code, answer.json()["detail"]) == (401, "The server's clock is wrong")
+    assert me(client, login("club@example.com", iat=time.time() + 10)).status_code == 200  # a few seconds are fine
 
 
 def test_supabase_out_of_reach(client, monkeypatch):

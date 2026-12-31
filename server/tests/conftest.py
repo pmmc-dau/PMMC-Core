@@ -1,4 +1,5 @@
 import time
+import uuid
 
 import jwt
 import pytest
@@ -20,6 +21,12 @@ OUR_KEY = ec.generate_private_key(ec.SECP256R1())
 def client():
     with TestClient(app) as client:
         migrate()
+        with database.pool.connection() as connection:
+            # Supabase makes this table. Here is only what the login check reads.
+            connection.execute(
+                "create schema if not exists auth;"
+                " create table if not exists auth.identities (user_id uuid, provider text, email text, identity_data jsonb)"
+            )
         yield client
 
 
@@ -33,12 +40,26 @@ def db(client, monkeypatch):
             "truncate team.members, team.events, team.event_coverage, team.equipment,"
             " team.event_cards, team.event_drives, team.folders, team.parts, team.equipment_places"
         )
+        connection.execute("update team.pmmc_account set picture = null")
+        # The Google accounts the tests log in with.
+        connection.execute("truncate auth.identities")
+        for name in ("Club", "asha", "bela", "stranger"):
+            add_google_account(connection, f"{name}@example.com")
         yield connection
+
+
+def user_id(address):
+    return str(uuid.uuid5(uuid.NAMESPACE_DNS, address.lower()))
+
+
+def add_google_account(db, address, provider="google"):
+    db.execute("insert into auth.identities (user_id, provider, email) values (%s, %s, %s)", [user_id(address), provider, address])
 
 
 def login(address, key=OUR_KEY, kid="ours", **changes):
     """The header a browser sends after logging in."""
     claims = {
+        "sub": user_id(address),
         "email": address,
         "aud": "authenticated",
         "iss": security.ISSUER,

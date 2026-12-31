@@ -1,6 +1,6 @@
 # Server
 
-The FastAPI server of the PMMC team site. Every address starts with `/api`. The list of endpoints is at http://localhost:8000/api/docs while the server is running.
+The FastAPI server of the PMMC team site. Every address starts with `/api`. The endpoints are in `app/routes`, one file per feature.
 
 ## Where things are
 
@@ -25,6 +25,10 @@ Each folder has one file per feature. To change how SD cards work, look for the 
 3. Connect the routes in `app/main.py`.
 4. Any endpoint with team data takes `person: CurrentPerson`. Without it, the endpoint is open to everyone. One that only the PMMC account may use takes `person: PmmcAccount` instead.
 5. Add its tests.
+
+Text and dates that people send use the types in `app/models/fields.py`, which hold their limits. Every change runs inside `saving()`.
+
+The login check also reads `auth.identities`, Supabase's own table of Google accounts. The `postgres` user in the pooler address may read it. The tests make a small copy of it.
 
 ## Adding someone to the team list
 

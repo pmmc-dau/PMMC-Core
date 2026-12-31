@@ -49,12 +49,13 @@ def test_the_work_list(client, ids):
 
 
 def test_work_shows_the_fest(client, ids):
-    fest = add(client, "Tarang", "2026-12-22", None, last="2026-12-24", is_fest=True).json()["id"]
+    fest = add(client, "Tarang", "2026-12-22", None, last="2026-12-24").json()["id"]
     inside = add(client, "Band night", "2026-12-23", parent_event_id=fest).json()["id"]
-    for event in (fest, inside):
+    solo = add(client, "Solo", "2026-12-22").json()["id"]
+    for event in (solo, inside):
         add_folder(client, event)
-    band, tarang = client.get("/api/work", headers=PMMC).json()
-    assert (band["fest"], tarang["fest"]) == ({"name": "Tarang", "starts_on": "2026-12-22"}, None)
+    band, alone = client.get("/api/work", headers=PMMC).json()
+    assert (band["fest"], alone["fest"]) == ({"name": "Tarang", "starts_on": "2026-12-22"}, None)
     assert band["folders"] == folders(client, inside)
 
 

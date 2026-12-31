@@ -1,9 +1,11 @@
-"""Anyone on the team can use all of these."""
+"""Anyone on the team can use these. Only the PMMC account moves events from drive to drive."""
 from fastapi import APIRouter
 
 from app.models.card import CardOrDrive
-from app.services.cards import add_card, add_drive, find_cards_and_drives, remove_card, remove_drive, transfer_card
-from app.services.people import CurrentPerson
+from app.services.cards import (
+    add_card, add_drive, find_cards_and_drives, move_events, remove_card, remove_drive, transfer_card,
+)
+from app.services.people import CurrentPerson, PmmcAccount
 
 router = APIRouter(tags=["Cards and drives"])
 
@@ -45,3 +47,9 @@ def put_drive(person: CurrentPerson, event_id: int, drive_id: int) -> None:
 def delete_drive(person: CurrentPerson, event_id: int, drive_id: int) -> None:
     """This drive has no copy of the event, or not any more."""
     remove_drive(event_id, drive_id)
+
+
+@router.put("/drives/{drive_id}/events-to/{to_id}", status_code=204)
+def move_drive_events(person: PmmcAccount, drive_id: int, to_id: int, event_ids: list[int]) -> None:
+    """These events are now on the other drive, and no longer on this one. Everything else on it stays."""
+    move_events(drive_id, to_id, event_ids)

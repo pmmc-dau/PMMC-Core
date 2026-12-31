@@ -13,7 +13,7 @@ def find_work(member_id: int | None) -> list[EventWork]:
     with database.pool.connection() as connection:
         return connection.cursor(row_factory=class_row(EventWork)).execute(
             f"""
-            select events.id, events.name, events.starts_on, events.ends_on, events.mailed_at,
+            select events.id, events.name, events.venue, events.starts_on, events.ends_on, events.mailed_at,
                 case when fest.id is not null
                     then json_build_object('name', fest.name, 'starts_on', fest.starts_on) end as fest,
                 array_agg(to_json(folder) order by {FOLDER_ORDER}) as folders

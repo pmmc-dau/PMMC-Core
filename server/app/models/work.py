@@ -11,6 +11,7 @@ class EventWork(BaseModel):
 
     id: int
     name: str
+    venue: str
     starts_on: date
     ends_on: date
     fest: Fest | None  # the fest it is part of

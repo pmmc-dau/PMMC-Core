@@ -8,7 +8,7 @@ from tests.test_coverage import PMMC, add
 
 def test_backup_has_every_table(client, db):
     db.execute("insert into team.members (name, email, left_at) values ('=2+2', 'old@example.com', now())")
-    db.execute("insert into team.members (name, email) values ('Asha\x0bK', 'asha@example.com')")
+    db.execute("insert into team.members (name, email) values ('Asha\x0bK\uffff\ufffe', 'asha@example.com')")
     event = add(client, "Battle of Bands").json()["id"]
     client.delete(f"/api/events/{event}", headers=PMMC)
 
@@ -17,7 +17,7 @@ def test_backup_has_every_table(client, db):
     book = load_workbook(BytesIO(answer.content))
     assert book.sheetnames == [
         "equipment", "equipment_places", "event_cards", "event_coverage", "event_drives",
-        "events", "folders", "members", "migrations", "parts",
+        "events", "folders", "members", "migrations", "parts", "pmmc_account",
     ]
 
     header, old, asha = book["members"].values
