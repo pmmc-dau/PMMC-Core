@@ -16,12 +16,7 @@
     <meta property="og:image:alt" content="PMMC logo, Photography and Movie Making Club" />
     <meta name="twitter:card" content="summary_large_image" />
     <link rel="icon" href="/favicon.ico?v=2" />
-    <script>
-      // Runs before anything is drawn, so the page never flashes in the wrong colours.
-      const theme = localStorage.theme ?? (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
-      document.documentElement.dataset.theme = theme;
-      for (const meta of document.querySelectorAll("meta[name=theme-color]")) meta.content = theme === "dark" ? "#131314" : "#f3f4f6"; // --base in style.css
-    </script>
+    <script src="/theme.js"></script>
   </head>
   <body>
     <div id="root"><p role="status" class="loading grid min-h-svh place-items-center text-sm text-(--tx2)">Loading</p></div>

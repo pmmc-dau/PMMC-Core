@@ -48,12 +48,30 @@ Not tested yet, because it needs the real thing: real phones, Safari and Firefox
 
 Going online on Vercel and testing with the core team come next, by about 16 January 2027.
 
+## Hosting on the PMMC account
+
+Everything moves from the developer's own accounts to the PMMC account, in this order:
+
+1. Supabase: transfer the project to the PMMC organization. Its address, keys and data stay the same.
+2. Google: make a new login client in the PMMC account's Google Cloud, and put it in Supabase > Authentication > Google.
+3. Vercel: import `PMMC-Core` with the PMMC account. `vercel.json` in the main folder has the rest: one project with the pages (`web`) and the server (`server`), running in Mumbai, and the security rules sent with every page.
+   - Settings to fill in: the four of `server/.env.example` and the two of `web/.env.example`.
+   - Production branch: `main`. Other branches get a test version, which uses the same database.
+4. Supabase > Authentication > URL Configuration: add the new site address.
+5. Delete the temporary site.
+
+Check online, because it could not be tried before:
+
+- `/events` opens after a reload, `/assets/nope.js` answers 404 and `/api/health` answers `{"ok": true}`.
+- `curl -I` shows `Content-Security-Policy` on `/`.
+- `/api/health/database` answers quickly, so the server really runs in Mumbai.
+
+A new outside address the pages load from must be added to the `Content-Security-Policy` in `vercel.json`, or the browser refuses it.
+
 Before going online:
 
 - Google's login prompt shows the Supabase address instead of the site's. Change it once the site has its own address.
-- Tell Vercel to send `/api` to the server and every other address to `index.html`. Next.js did this by itself. A missing file in `/assets` must answer 404, not `index.html`.
 - Give the preview picture in `web/index.html` its full address.
-- Let `vercel.json` send `Content-Security-Policy`, `X-Content-Type-Options: nosniff` and `Referrer-Policy: same-origin` with every page, so no foreign script runs on it. It must allow `img-src 'self' data:`, or members' pictures don't show. HEIC photos need `worker-src 'self' blob:` and `script-src` with `'wasm-unsafe-eval'` (tried). Check with `curl -I`.
 - End the database address in the hosted settings with `?sslmode=require`, as in `server/.env.example`.
 - Look at Supabase > Authentication > Sign In / Providers: Email and anonymous sign-ins are off.
 - Repeat B-021 on Linux.
