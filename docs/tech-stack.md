@@ -1,7 +1,7 @@
 # PMMC Website: Tech Stack
 
-**Version:** 1.0 (approved 17 December 2026)
-**Date:** 17 December 2026
+**Version:** 1.1 (pages changed from Next.js to React with Vite on 25 December 2026)
+**Date:** 25 December 2026
 **Based on:** SRS v1.2, Database Design v1.1
 
 Choices marked **(my call)** were proposed by the developer and approved by the club with this version.
@@ -10,7 +10,7 @@ Choices marked **(my call)** were proposed by the developer and approved by the 
 
 | Part | Tool | Job |
 | --- | --- | --- |
-| Pages | Next.js (React, TypeScript) | Everything people see, on phone and laptop |
+| Pages | React with Vite (TypeScript), React Router | Everything people see, on phone and laptop |
 | Styling | Tailwind CSS **(my call)** | Look and layout |
 | Server | FastAPI (Python) | All reads and changes, permission checks and rules |
 | Database | Supabase Postgres, in Mumbai | The eight tables |
@@ -20,7 +20,7 @@ Choices marked **(my call)** were proposed by the developer and approved by the 
 
 ```mermaid
 flowchart LR
-    U["Phone or laptop"] -->|pages| N["Next.js on Vercel"]
+    U["Phone or laptop"] -->|pages| N["React pages on Vercel"]
     U -->|"/api requests"| F["FastAPI on Vercel"]
     U -->|"Google login"| A["Supabase Auth"]
     F -->|"checks login"| A
@@ -33,7 +33,8 @@ flowchart LR
 | --- | --- | --- |
 | Next.js + Supabase | One codebase, fastest to build | Recommended by the developer, not chosen |
 | Next.js + Neon | Database never pauses for a break, but login needs more setup | Rejected |
-| Next.js + FastAPI + Supabase | Uses Python, but has two codebases to build and connect | **Chosen by the club** |
+| Next.js + FastAPI + Supabase | Uses Python, but has two codebases to build and connect | Chosen by the club on 17 December, replaced on 25 December |
+| React with Vite + FastAPI + Supabase | The same, without the parts of Next.js the site never used. Every page runs in the browser, so it only made the site heavier | **Chosen by the club** |
 
 ## 3. Decisions from the club
 
@@ -48,7 +49,7 @@ flowchart LR
 ## 4. How the parts work together
 
 - **Development first on one computer (my call):** the pages and the server run in Docker on the developer's computer. The database is a Supabase cloud project from the start (chosen by the client), so only Vercel waits until hosting is set up.
-- **One address (my call):** once hosted, the pages and FastAPI are deployed together in one Vercel project, using Vercel Services. Addresses starting with `/api` go to FastAPI, everything else to Next.js.
+- **One address (my call):** once hosted, the pages and FastAPI are deployed together in one Vercel project, using Vercel Services. Addresses starting with `/api` go to FastAPI, everything else to the React pages.
 - **One place for rules (my call):** the browser never reads or writes the tables directly. Every request goes through FastAPI, which checks permissions. Supabase's direct table access is closed, so the public key in the browser gives no data.
 - **Login:** Supabase confirms the Google account. FastAPI then checks, on every request, that it is the PMMC account or an active member. Anyone else with a Google account sees a "not on the team list" page and no data.
 - **Database changes (my call):** kept as numbered SQL files in the code, so the database can be rebuilt from scratch.
@@ -89,7 +90,7 @@ FastAPI is built as a standard app with nothing specific to Vercel, so it can mo
 | Vercel's free plan [blocks commits from collaborators](https://vercel.com/docs/deployments/troubleshoot-project-collaboration) on a private repository | Settle when hosting is set up: make the code public, or link the developer's GitHub to the club's Vercel account |
 | Two codebases with a month to go | Finish one feature at a time, from database to screen |
 | No automatic backups | Build the export (NF-6) early. The PMMC account downloads a copy weekly |
-| First page after a quiet period may be slow | Measure it on the test version against the 3-second goal |
+| First page after a quiet period may be slow: about 2 seconds, measured on the test version | Have a free service open `/api/health` every few minutes, so the server stays awake |
 
 ## 7. Accounts
 

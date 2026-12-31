@@ -1,11 +1,11 @@
 # PMMC Website: Database Design
 
-**Version:** 1.3 (version 1.1 approved 17 December 2026; the bag, count, old data and SD card changes wait for approval)
-**Date:** 17 December 2026
+**Version:** 1.4 (version 1.1 approved 17 December 2026, deleting drives decided 31 December 2026; the bag, count, old data and SD card changes and the limits wait for approval)
+**Date:** 31 December 2026
 **Based on:** SRS v1.5
 **Covers:** the team area. The public site is a separate project.
 
-Choices marked **(my call)** were proposed by the developer and approved by the club with version 1.1. Those marked **(new, my call)** were added in version 1.2 or 1.3 and are not approved yet.
+Choices marked **(my call)** were proposed by the developer and approved by the club with version 1.1. Those marked **(new, my call)** were added in version 1.2, 1.3 or 1.4 and are not approved yet.
 
 ## 1. Purpose
 
@@ -50,6 +50,7 @@ The team loses track of who covers what, who edits what, what is finished, and w
 | Does each item have a usual bag? | No. Items move between bags often, so only the current place is kept |
 | How are batteries, chargers and small items tracked? | By count in each place, with no labels |
 | Does each drive have its own case? | Yes |
+| What if a deleted drive holds the only copy of an event? | It cannot be deleted. Its events are moved to another drive first |
 | How much is kept about data from before this site? | The event and the drive it is on |
 
 ## 4. Structure
@@ -84,10 +85,13 @@ Every table except the three link tables (`event_coverage`, `event_cards`, `even
 | role | choice | Convenor, Dy. Convenor, Core member. Display only, gives no extra rights |
 | email | text | Required. Google account, stored in lowercase, never repeated |
 | left_at | date and time | Optional. Empty means active. Only active members can log in |
+| picture | text | Optional. A small JPEG of at most 30,000 characters, set only by the member **(new, my call)** |
 
 Members are never erased. If someone returns, `left_at` is cleared.
 
 The PMMC account is not a member. Its email is kept in the site's settings, so nobody can remove it by mistake **(my call)**. It cannot be added to this table.
+
+Its picture is in `pmmc_account`, a table with one row and the column `picture`, as above **(new, my call)**.
 
 ### events
 
@@ -98,11 +102,12 @@ Holds ordinary events and fests. A fest is a longer event with other events insi
 | name | text | Required |
 | venue | text | Required, except for an old event |
 | is_old | yes or no | Yes for an event from before this site, kept only to show where its data is |
+| is_fest | yes or no | Yes once an event has had another event inside it. The server sets it when the first one goes inside, and its own coverage ends then. Refused for an event with its own folders, SD cards or drives, and none can be added while it is yes. No again when the last event inside is deleted or moved out **(changed on 31 December 2026)** |
 | parent_event_id | link to events | Optional. The fest this event is part of. Empty for a fest or a standalone event |
 | starts_on | date | Required |
 | ends_on | date | Required. Same as the start date for a one-day event, never before it |
 | start_time | time | Required for a one-day event, optional for a longer or old one |
-| end_time | time | Optional. Must be after the start time for a one-day event |
+| end_time | time | Optional. On a one-day event, earlier than the start time means it ends after midnight |
 | mailed_at | date and time | Optional. Set when the event is marked as mailed |
 | deleted_at | date and time | Optional |
 
@@ -110,9 +115,10 @@ Holds ordinary events and fests. A fest is a longer event with other events insi
 - An event inside a fest has its own coverage, SD cards, drives, folders and mailed date, like any other event.
 - Its dates must fall within the fest's dates. A fest cannot be inside another fest.
 - The day number is worked out from the dates. The fest's first day is Day 0 **(my call)**.
-- Moving a fest to new dates moves the events inside it by the same number of days **(my call)**.
-- A fest can also have its own coverage, SD cards, drives and folders, for photos that belong to no single event **(my call)**.
-- An old event needs only a name, a date and a drive. It has no SD cards and no folders. It counts as finished, so it never appears on the Work page or as ready to mail. It does appear in the calendar on its date **(new, my call)**.
+- Moving a fest to new dates moves the events inside it by the same number of days **(my call)**. Making it only longer or shorter leaves them where they are. If its first day changes and they no longer fit, they move by as many days as the first day did **(new, my call)**.
+- Dates run from 2000 to 2100, and a fest lasts at most 60 days **(new, my call)**.
+- A venue has at most 500 letters. Every other text, in all tables, has at most 200 **(new, my call)**.
+- An old event needs only a name, a date and a drive. It has no SD cards and no folders. It counts as finished, so it never appears on the Work page or as ready to mail. It stays out of the calendar and has no page of its own: it is found by searching on the Cards and drives page, as in the approved screens **(new, my call)**.
 
 ### event_coverage
 
@@ -134,15 +140,18 @@ Which SD cards still hold an event's data.
 
 One row for each drive with a copy of an event's data: `event_id` and `drive_id`. The pair cannot be repeated, and `drive_id` must be a drive.
 
+The events that are only on one drive can be moved to another drive in one step. Only the PMMC account can do this. Deleted events stay on the first drive, because the site does not show them when it asks where the events are now. They do not stop the drive from being deleted, and restoring one then asks to restore the drive first.
+
 ### equipment
 
 One table for all equipment, including bags, SD cards and drives, so each is entered once.
 
+Cameras, SD cards, drives and bags each have their own name. Every other type is counted: identical items, such as "LP-E17 battery, Digitek", share one name and are tracked by number. This follows from the type, so it is not stored **(changed, my call)**. Adding more of a counted item under the same name adds to it.
+
 | Column | Type | Notes |
 | --- | --- | --- |
-| name | text | Required. Not repeated within a type, ignoring capitals **(my call)** |
+| name | text | Required. Never repeated among items that are not deleted, whatever the type, ignoring capitals, so search and moving never mix two items up **(changed, my call)** |
 | type | choice | Camera, lens, battery, charger, SD card, drive, bag, flash, light, mic, filter, adapter, tripod, gimbal, other. Fixed once added |
-| is_counted | yes or no | Yes for identical items tracked by number, such as "Digitek LP-E17 battery". Always no for cameras, SD cards, drives and bags |
 | deleted_at | date and time | Optional |
 
 ### equipment_places
@@ -166,8 +175,7 @@ Where equipment is now. An item with its own name has exactly one row. A counted
 | Column | Type | Notes |
 | --- | --- | --- |
 | event_id | link to events | Required |
-| kind | choice | Camera or Videos |
-| camera_id | link to equipment | Required for a camera folder, empty otherwise. Must be a camera |
+| camera_id | link to equipment | Must be a camera. Empty means it is the Videos folder |
 | label | text | Optional. Needed on the second folder of the same camera, such as "stage" |
 | deleted_at | date and time | Optional |
 
@@ -183,7 +191,7 @@ The work on a folder: who does it and how far it is. Every folder has at least o
 | --- | --- | --- |
 | folder_id | link to folders | Required |
 | assignee_id | link to members | Optional until work starts. The editor, or the person sorting videos |
-| description | text | Optional. Such as "photos 1 to 400". Required when the folder is split |
+| description | text | Optional. Such as "photos 1 to 400". Without it, the parts of a split folder are shown as part 1, part 2. Emptied when a folder is no longer split |
 | status | choice | See below |
 | deleted_at | date and time | Optional |
 
@@ -210,7 +218,7 @@ Deleted items are ignored in all of these.
 | Day number in a fest | Days between the fest's start and the event's start |
 | Upcoming events | `ends_on` is today or later, in the club's local time |
 | Nobody covering | Upcoming, with no `event_coverage` rows. A fest with events inside is skipped, because its events are checked one by one |
-| A member on two events at once | They cover two events whose times overlap. Shown as a warning, never blocked. An event with no end time counts as 2 hours, and an event over several days as busy all day **(new, my call)** |
+| A member on two events at once | They cover two events whose times overlap. Shown as a warning, never blocked. An event with no end time counts as 2 hours, and an event over several days as busy all day. Covering a fest itself does not count **(new, my call)** |
 | A member's workload | Parts where they are the assignee |
 | Who has an item | Follow `inside_id` up to a person or storage, such as L1, in Seagate 5 TB, in R6 bag, with Kabir |
 | How many of a counted item exist | The sum of its quantities |
@@ -222,12 +230,16 @@ An event can be marked as mailed only when it is ready. If work is added later, 
 
 - Deleting sets `deleted_at`. The item disappears from the site and can be restored for 30 days.
 - Deleting an event (including a fest) or a folder also hides everything inside it. Restoring it brings back exactly what was there.
+- An event cannot be restored while its fest is deleted, while a card that still holds it is deleted, or while every drive it is on is deleted. The site says what to restore first **(new, my call)**.
 - After 30 days the item and its contents are erased for good. Equipment used by a kept folder stays hidden instead, so old events still show "R10".
 - If a name was reused in the meantime, restoring asks for a new one.
-- Restored items that belong to a past member show a warning to reassign them.
+- Erasing happens whenever the list of deleted items is opened, so it needs no timer **(new, my call)**.
+- Restored items that belong to a past member show a warning to reassign them: the Team page shows what each past member still has **(changed, my call)**.
 - An SD card with untransferred data cannot be deleted **(my call)**.
 - A bag or drive cannot be deleted while anything is inside it **(new, my call)**.
-- Deleting a drive warns which events are on it. Deleting an event warns about data still on cards **(my call)**.
+- Removing some of a counted item, such as a battery that died, is a normal edit and is not kept for 30 days. Removing the last one deletes the item and keeps it In storage with how many there were, so a restored item comes back In storage **(new, my call)**.
+- A drive with the only copy of an event cannot be deleted, old events too. The site names the events, and they are moved to another drive first (decided by the club on 31 December 2026). A copy on an SD card or on a deleted drive does not count.
+- Deleting an event warns about data still on cards **(my call)**.
 - The last part of a folder cannot be deleted on its own.
 - Removing someone from coverage, or a card or drive from an event, is a normal edit and is not kept for 30 days.
 
@@ -249,16 +261,16 @@ Checked on the server for every request, not only by hiding buttons. The PMMC ac
 | --- | --- |
 | parts | `status`, only where they are the assignee |
 | event_cards | Add cards, and mark them as transferred |
-| event_drives | Add or remove drives |
+| event_drives | Add or remove drives, except on old events |
 | equipment_places | Move items between people, bags, drive cases and storage, without changing the total number |
 
 ## 9. Where rules are enforced
 
 | Enforced by | Rules |
 | --- | --- |
-| Database constraints | Links, required values, no repeated names, one Videos folder, end date not before start date, status needs an assignee |
-| Database triggers | Links point to the right equipment type, one part per Videos folder, fest events within the fest dates, no fest inside a fest, one place for an item with its own name, only bags and drives hold other items |
-| Website server | Permissions, removing a member, transfer needs a drive, mailed only when ready, moving a fest with its events, warnings |
+| Database constraints | Links, cameras, SD cards and drives of the right equipment type, required values, no repeated names, one Videos folder, end date not before start date, status needs an assignee, one place for an item with its own name, only bags and drives hold other items |
+| Database triggers | Fest events within the fest dates, no fest inside a fest |
+| Website server | Permissions, one part per Videos folder, at least one part per folder, removing a member, transfer needs a drive, mailed only when ready, limits on text and dates, no deleted cards or drives on events, no deleting a drive with the only copy of an event, moving a fest with its events, warnings |
 
 ## 10. Check against the SRS
 
