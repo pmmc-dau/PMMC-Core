@@ -8,14 +8,14 @@ Built by one student, following a proper SDLC process.
 - [x] Elicitation interview
 - [x] SRS v1.5
 - [x] Database design v1.4 (docs/database-design.md). docs/database-diagram.html still shows v1.1
-- [x] Tech stack v1.1 (docs/tech-stack.md)
+- [x] Tech stack v1.2 (docs/tech-stack.md)
 - [x] Screen design: the blue and white design, chosen 25 December 2026: https://claude.ai/artifact/7eVMgZ1DhuWGWtBK4wub7S. It replaces every earlier design (glass, brown Stitch look)
-- [ ] Development  <- all features work and every page follows the new design, see docs/build-plan.md. Tested in three rounds, see docs/bugs.md. Next: going online
+- [ ] Development  <- all features work and every page follows the new design, see docs/build-plan.md. Tested in three rounds, see docs/bugs.md. Online since 31 December 2026: https://pmmc-core.vercel.app
 - [ ] Testing with the core team, launch
 
-Tech stack chosen by the user: React with Vite (pages, chosen 25 December 2026 because Next.js felt slow), FastAPI (server), Supabase (Postgres and Google login), hosted free on Vercel (recommended, set up later). Claude writes the code and explains the main parts. The user knows React, FastAPI and Supabase.
+Tech stack chosen by the user: React with Vite (pages, chosen 25 December 2026 because Next.js felt slow), FastAPI (server), Supabase (Postgres and Google login), hosted free on Vercel. Claude writes the code and explains the main parts. The user knows React, FastAPI and Supabase.
 
-The code goes in a repository on the PMMC GitHub account, with the user as a collaborator. Hosting is set up later, once a good amount is built; until then the pages and server run in Docker on the user's computer (compose.yaml), and the database is a Supabase cloud project. The university is in India: database in Mumbai, times in India Standard Time.
+The code goes in a repository on the PMMC GitHub account, with the user as a collaborator. The site is online on Vercel, the database is a Supabase cloud project, and both belong to the PMMC account (see docs/build-plan.md). For development the pages and server also run in Docker on the user's computer (compose.yaml), with the same database. The university is in India: database in Mumbai, times in India Standard Time.
 
 ## Full documents (Notion)
 
