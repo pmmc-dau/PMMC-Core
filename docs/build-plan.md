@@ -44,39 +44,32 @@ On 30 and 31 December 2026 the whole site was tested in three rounds: break it, 
 
 `npm test` in `web` checks the main steps of the pages in Chrome, with made-up answers from the server. The server's own tests are in [its README](../server/README.md).
 
-Not tested yet, because it needs the real thing: real phones, Safari and Firefox, a screen reader, Docker and the hosting.
+The hosted site was tested on 31 December 2026 as the PMMC account: every feature worked, with no errors. A member's pages and phone sizes were tested on a copy with the same code.
 
-Going online on Vercel and testing with the core team come next, by about 16 January 2027.
+Not tested yet: a member on the hosted site, real phones, Safari and Firefox, a screen reader, and Docker.
 
-## Hosting on the PMMC account
+Testing with the core team comes next, by about 16 January 2027.
 
-Everything moves from the developer's own accounts to the PMMC account, in this order:
+## Hosting
 
-1. Supabase: transfer the project to the PMMC organization. Its address, keys and data stay the same.
-2. Google: make a new login client in the PMMC account's Google Cloud, and put it in Supabase > Authentication > Google.
-3. Vercel: import `PMMC-Core` with the PMMC account. `vercel.json` in the main folder has the rest: one project with the pages (`web`) and the server (`server`), running in Mumbai, and the security rules sent with every page.
-   - Settings to fill in: the four of `server/.env.example` and the two of `web/.env.example`.
-   - Production branch: `main`. Other branches get a test version, which uses the same database.
-4. Supabase > Authentication > URL Configuration: add the new site address.
-5. Delete the temporary site.
+Online since 31 December 2026 at https://pmmc-core.vercel.app. Everything belongs to the PMMC account.
 
-Check online, because it could not be tried before:
+| Part | Where | Good to know |
+| --- | --- | --- |
+| Pages and server | Vercel project `pmmc-core` | `main` is the live site. Other branches get a test version that uses the same database |
+| Database and login | Supabase project `PMMC Core Site`, Mumbai | A new site address must be added under Authentication > URL Configuration |
+| Google login | Google Cloud project of the PMMC account | Internal: only `@dau.ac.in` accounts can log in, and nothing has to be published |
 
-- `/events` opens after a reload, `/assets/nope.js` answers 404 and `/api/health` answers `{"ok": true}`.
-- `curl -I` shows `Content-Security-Policy` on `/`.
-- `/api/health/database` answers quickly, so the server really runs in Mumbai.
+- `vercel.json` has the addresses, the region, the security rules and one job. The secret settings are in Vercel, named as in the two `.env.example` files.
+- The job `keep-database-awake` opens `/api/health/database` every 4 hours, because Supabase pauses a free project after a week with little use.
+- A new outside address the pages load from must be added to the `Content-Security-Policy` in `vercel.json`, or the browser refuses it.
 
-A new outside address the pages load from must be added to the `Content-Security-Policy` in `vercel.json`, or the browser refuses it.
+Left to do:
 
-Before going online:
-
-- Google's login prompt shows the Supabase address instead of the site's. Change it once the site has its own address.
-- Give the preview picture in `web/index.html` its full address.
-- End the database address in the hosted settings with `?sslmode=require`, as in `server/.env.example`.
-- Look at Supabase > Authentication > Sign In / Providers: Email and anonymous sign-ins are off.
+- See in Vercel > Observability > Schedules that the job runs.
+- Delete the temporary site and the old Supabase project, about a week after going online.
+- Google's login prompt shows the Supabase address instead of the site's. Changing it needs an address of our own.
 - Repeat B-021 on Linux.
-- Set up the free service that keeps the server awake.
-- Publish the Google app, so new members don't have to be added as test users.
 
 ## Rules for every feature
 

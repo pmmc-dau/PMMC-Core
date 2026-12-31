@@ -13,6 +13,9 @@
     { "source": "/api/(.*)", "destination": { "service": "server" } },
     { "source": "/(.*)", "destination": { "service": "web" } }
   ],
+  "schedules": {
+    "keep-database-awake": { "schedule": "0 */4 * * *", "path": "/api/health/database", "requestMethod": "GET" }
+  },
   "headers": [
     {
       "source": "/(.*)",

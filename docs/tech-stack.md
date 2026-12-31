@@ -1,7 +1,7 @@
 # PMMC Website: Tech Stack
 
-**Version:** 1.1 (pages changed from Next.js to React with Vite on 25 December 2026)
-**Date:** 25 December 2026
+**Version:** 1.2 (hosting set up on 31 December 2026)
+**Date:** 31 December 2026
 **Based on:** SRS v1.2, Database Design v1.1
 
 Choices marked **(my call)** were proposed by the developer and approved by the club with this version.
@@ -15,7 +15,7 @@ Choices marked **(my call)** were proposed by the developer and approved by the 
 | Server | FastAPI (Python) | All reads and changes, permission checks and rules |
 | Database | Supabase Postgres, in Mumbai | The eight tables |
 | Login | Supabase Auth with Google | Proves which Google account someone is using |
-| Hosting | Vercel, free plan (recommended, set up later) | Runs the pages and the server at one address |
+| Hosting | Vercel, free plan | Runs the pages and the server at one address |
 | Code | Repository on the PMMC GitHub account, with the developer as a collaborator | Code and its history |
 
 ```mermaid
@@ -41,19 +41,20 @@ flowchart LR
 | Question | Answer |
 | --- | --- |
 | Who writes the code? | Claude writes and explains it |
-| Web address | Free address, such as pmmc.vercel.app if available |
+| Web address | https://pmmc-core.vercel.app, a free address |
 | Code | On the PMMC GitHub account from the start. The developer is a collaborator |
-| When to set up hosting | Later, once a good amount is built and the team is ready to use it |
+| When to set up hosting | Once a good amount is built. Done on 31 December 2026 |
 | Location | India. Database in Mumbai, times in India Standard Time |
 
 ## 4. How the parts work together
 
-- **Development first on one computer (my call):** the pages and the server run in Docker on the developer's computer. The database is a Supabase cloud project from the start (chosen by the client), so only Vercel waits until hosting is set up.
-- **One address (my call):** once hosted, the pages and FastAPI are deployed together in one Vercel project, using Vercel Services. Addresses starting with `/api` go to FastAPI, everything else to the React pages.
+- **Development first on one computer (my call):** the pages and the server run in Docker on the developer's computer. The database is a Supabase cloud project from the start (chosen by the client), so only Vercel came later.
+- **One address (my call):** the pages and FastAPI are deployed together in one Vercel project, using Vercel Services. Addresses starting with `/api` go to FastAPI, everything else to the React pages.
 - **One place for rules (my call):** the browser never reads or writes the tables directly. Every request goes through FastAPI, which checks permissions. Supabase's direct table access is closed, so the public key in the browser gives no data.
 - **Login:** Supabase confirms the Google account. FastAPI then checks, on every request, that it is the PMMC account or an active member. Anyone else with a Google account sees a "not on the team list" page and no data.
 - **Database changes (my call):** kept as numbered SQL files in the code, so the database can be rebuilt from scratch.
-- **Daily cleanup (my call):** a job runs once a day to erase items deleted more than 30 days ago. This daily use should also stop Supabase from pausing the database.
+- **Cleanup (my call):** items deleted more than 30 days ago are erased when someone opens the Team page. No job is needed for it.
+- **Keeping the database awake (my call):** a Vercel job opens `/api/health/database` every 4 hours, so Supabase doesn't pause the project.
 
 ## 5. Free plan limits
 
@@ -63,7 +64,7 @@ Checked on 17 December 2026.
 | --- | --- | --- |
 | [Supabase](https://supabase.com/pricing) | 500 MB database | Enough, because the site stores text only, never photos |
 | [Supabase](https://supabase.com/pricing) | 2 active projects | Plenty for one website |
-| [Supabase](https://supabase.com/docs/guides/platform/free-project-pausing) | Pauses after about a week of low activity, with a warning email first. Can be resumed for up to 1 year | The daily job should prevent it |
+| [Supabase](https://supabase.com/docs/guides/platform/free-project-pausing) | Pauses after about a week of low activity, with a warning email first. Can be resumed for up to 1 year | A job every 4 hours prevents it |
 | [Supabase](https://supabase.com/pricing) | No automatic backups | See the risks below |
 | [Vercel](https://vercel.com/docs/plans/hobby) | 1 million function calls and 100 GB of transfer a month | Far more than 8 accounts need |
 | [Vercel](https://vercel.com/legal/terms) | Personal or non-commercial use only | Fits a student club |
@@ -85,9 +86,9 @@ FastAPI is built as a standard app with nothing specific to Vercel, so it can mo
 
 | Risk | Plan |
 | --- | --- |
-| [Vercel Services](https://vercel.com/docs/services) is in beta | Put a small test version online when hosting is set up. If it fails, deploy the two parts as separate Vercel projects |
+| [Vercel Services](https://vercel.com/docs/services) is in beta | It works, tested online on 31 December 2026. If it ever fails, deploy the two parts as separate Vercel projects |
 | Problems that appear only once online are found late | Set up hosting as soon as login, events and data tracking work, at least a week before the team starts using the site **(my call)** |
-| Vercel's free plan [blocks commits from collaborators](https://vercel.com/docs/deployments/troubleshoot-project-collaboration) on a private repository | Settle when hosting is set up: make the code public, or link the developer's GitHub to the club's Vercel account |
+| Vercel's free plan [blocks commits from collaborators](https://vercel.com/docs/deployments/troubleshoot-project-collaboration) on a private repository | The code is public, and the PMMC account merges into `main` |
 | Two codebases with a month to go | Finish one feature at a time, from database to screen |
 | No automatic backups | Build the export (NF-6) early. The PMMC account downloads a copy weekly |
 | First page after a quiet period may be slow: about 2 seconds, measured on the test version | Have a free service open `/api/health` every few minutes, so the server stays awake |
@@ -95,7 +96,7 @@ FastAPI is built as a standard app with nothing specific to Vercel, so it can mo
 ## 7. Accounts
 
 - **GitHub:** the PMMC account owns the code. One person should be in charge of its login, because GitHub [does not allow a login shared by several people](https://docs.github.com/en/site-policy/github-terms/github-terms-of-service). Everyone else joins as a collaborator with their own account.
-- **Supabase and Google login settings:** created during development. **Vercel:** created when hosting is set up. All under the PMMC Google account, so nothing has to be moved later **(my call)**.
+- **Supabase, Google login settings and Vercel:** all under the PMMC account since 31 December 2026.
 - Passwords and keys are never stored in the code.
 
 ## 8. Left for development
