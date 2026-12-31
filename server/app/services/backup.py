@@ -34,7 +34,7 @@ def cell(sheet, value) -> WriteOnlyCell:
     if isinstance(value, datetime):
         value = value.astimezone(INDIA).replace(tzinfo=None)  # Excel has no time zones: times are India's
     if isinstance(value, str):
-        value = ILLEGAL_CHARACTERS_RE.sub("", value)  # Excel cannot hold some control characters
+        value = ILLEGAL_CHARACTERS_RE.sub("", value).translate({0xFFFE: None, 0xFFFF: None})  # Excel cannot hold these
     written = WriteOnlyCell(sheet, value)
     if isinstance(value, str):
         written.data_type = "s"  # text such as "=SUM(...)" in a name stays text, never a formula

@@ -34,6 +34,13 @@ def test_adding_and_changing_members(client):
     assert client.put(f"/api/members/{asha['id']}", json=changed, headers=PMMC).status_code == 204
     assert team(client)["Asha K"]["email"] == "ak@example.com"
     assert client.get("/api/me", headers=ASHA).status_code == 403  # the old account is out
+    # Only what is sent changes.
+    url = f"/api/members/{asha['id']}"
+    assert client.put(url, json={"role": "Convenor"}, headers=PMMC).status_code == 204
+    assert client.put(url, json={"name": "Asha"}, headers=PMMC).status_code == 204
+    assert team(client)["Asha"] == asha | {"email": "ak@example.com"}
+    assert client.put(url, json={"email": "Club@example.com"}, headers=PMMC).status_code == 422
+    assert client.put(url, json={"name": None}, headers=PMMC).status_code == 422
     assert client.put("/api/members/0", json=changed, headers=PMMC).status_code == 404
 
 
@@ -64,13 +71,13 @@ def test_removing_waits_for_handing_over(client, db):
     place = client.get("/api/equipment", headers=ASHA).json()[0]["places"][0]["id"]
     client.post(f"/api/equipment/places/{place}/move", json={"member_id": bela}, headers=PMMC)
     db.execute("update team.parts set assignee_id = %s where status <> 'uploaded'", [bela])
-    client.put(f"/api/events/{soon['id']}/covering", json=[bela], headers=PMMC)
+    client.put(f"/api/events/{soon['id']}/covering", json={"add": [bela], "remove": [asha]}, headers=PMMC)
     assert remove().status_code == 204
 
     assert team(client)["Asha"]["left_at"] is not None
     assert client.get("/api/me", headers=ASHA).status_code == 403
     assert [member["name"] for member in client.get("/api/members", headers=PMMC).json()] == ["Bela"]
-    assert client.put(f"/api/events/{soon['id']}/covering", json=[asha], headers=PMMC).status_code == 422
+    assert client.put(f"/api/events/{soon['id']}/covering", json={"add": [asha]}, headers=PMMC).status_code == 422
 
     assert client.post(f"/api/members/{asha}/back", headers=PMMC).status_code == 204
     assert client.get("/api/me", headers=ASHA).status_code == 200

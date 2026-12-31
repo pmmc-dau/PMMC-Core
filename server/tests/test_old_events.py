@@ -31,7 +31,7 @@ def test_an_old_event_only_shows_where_its_data_is(client, ids):
 
 def test_search_sees_old_events_and_fests(client, ids):
     old(client, drives=[ids["Pibox"]])
-    tarang = add(client, "Tarang", "2026-12-22", None, last="2026-12-24", is_fest=True).json()["id"]
+    tarang = add(client, "Tarang", "2026-12-22", None, last="2026-12-24").json()["id"]
     band = add(client, "Band night", "2026-12-23", parent_event_id=tarang).json()["id"]
     client.put(f"/api/events/{band}/cards/{ids['L1']}", headers=ASHA)
     assert stored(client) == {"Hackout'24": (True, None), "Band night": (False, {"name": "Tarang", "starts_on": "2026-12-22"})}

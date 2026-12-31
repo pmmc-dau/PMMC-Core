@@ -2,6 +2,7 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
+from app.models.fields import Text
 from app.models.member import Member
 
 Type = Literal[
@@ -35,8 +36,15 @@ class Move(BaseModel):
 class ItemForm(BaseModel):
     model_config = ConfigDict(str_strip_whitespace=True)
 
-    name: str
+    name: Text
     type: Type
+
+
+class ItemChange(ItemForm):
+    """Only what changes. The rest is left out and keeps its value, so these defaults are never saved."""
+
+    name: Text = ""
+    type: Type = "Other"
 
 
 class NewItem(Move, ItemForm):

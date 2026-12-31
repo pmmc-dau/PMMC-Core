@@ -124,6 +124,12 @@ def test_editing(client, asha, gear):
     assert client.put(f"/api/events/{event}/cards/{items[('L1', 'SD card')]}", headers=PMMC).status_code == 204
     refused(edit(("L1", "SD card"), "L1", "Drive"), "L1 is on events, so its type can't change")
     assert edit(("L1", "SD card"), "L1 Lexar", "SD card").status_code == 204  # renaming is fine
+    # Only what is sent changes.
+    tripod = f"/api/equipment/{items[('Tripod', 'Tripod')]}"
+    for sent, now in (({"name": "Slik"}, ("Slik", "Gimbal")), ({"type": "Tripod"}, ("Slik", "Tripod")), ({}, ("Slik", "Tripod"))):
+        assert client.put(tripod, json=sent, headers=PMMC).status_code == 204
+        assert now in {(item["name"], item["type"]) for item in client.get("/api/equipment", headers=ASHA).json()}
+    assert client.put(tripod, json={"name": None}, headers=PMMC).status_code == 422
     assert client.put("/api/equipment/0", json={"name": "X", "type": "Other"}, headers=PMMC).status_code == 404
 
 
@@ -162,8 +168,23 @@ def test_deleting(client, asha, gear):
     assert remove("L1").json()["detail"] == "L1 still holds data. Transfer it first"
     client.post(f"/api/events/{event}/cards/{ids['L1']}/transfer", json=[ids["Pibox"]], headers=ASHA)
 
+    # A drive with the only copy of an event is refused too, also when the other drive was deleted.
+    gear("Seagate", "Drive")
+    seagate = next(item for item in client.get("/api/equipment", headers=ASHA).json() if item["name"] == "Seagate")
+    only = "Event is only on this drive. Move its events to another drive first"
+    client.post(f"/api/equipment/places/{places['L1']}/move", json={}, headers=ASHA)
+    places = gear.ids()
+    assert remove("Pibox").json()["detail"] == only
+    client.put(f"/api/events/{event}/drives/{seagate['id']}", headers=ASHA)
+    assert remove("Seagate").status_code == 204
+    assert remove("Pibox").json()["detail"] == only
+    client.post(f"/api/deleted/equipment/{seagate['id']}/restore", headers=PMMC)
+    assert remove("Pibox").status_code == 204  # the event is on Seagate too
+    client.delete(f"/api/events/{event}", headers=PMMC)
+    assert client.delete(f"/api/equipment/places/{gear.ids()['Seagate']}", headers=PMMC).status_code == 204  # only a deleted event
+
     # Emptied, everything goes. A deleted item is hidden everywhere, and its name is free again.
-    for name in ("L1", "Pibox", "Canon R6", "R6 bag"):
+    for name in ("L1", "Canon R6", "R6 bag"):
         assert remove(name).status_code == 204, name
     assert set(gear.places()) == {"LP-E6 battery"}
     assert client.get("/api/cameras", headers=ASHA).json() == []

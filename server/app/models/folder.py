@@ -2,6 +2,7 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict
 
+from app.models.fields import Text
 from app.models.member import Member
 
 # Photos: not started, editing, uploaded. Videos: not sorted, sorted, uploaded.
@@ -17,7 +18,7 @@ class FolderForm(BaseModel):
     model_config = ConfigDict(str_strip_whitespace=True)
 
     camera_id: int | None  # None is the Videos folder
-    label: str = ""  # tells two folders of the same camera apart
+    label: Text = ""  # tells two folders of the same camera apart
     assignee_id: int | None = None
 
 
@@ -26,7 +27,7 @@ class PartChange(BaseModel):
 
     model_config = ConfigDict(str_strip_whitespace=True)
 
-    description: str | None = None  # such as "photos 1 to 400"
+    description: Text | None = None  # such as "photos 1 to 400"
     assignee_id: int | None = None  # None, when sent, means nobody
 
 

@@ -1,6 +1,6 @@
 from fastapi import APIRouter
 
-from app.models.member import Member, MemberForm, TeamMember
+from app.models.member import Member, MemberChange, MemberForm, TeamMember
 from app.services.members import add_member, bring_back, change_member, find_members, find_team, remove_member
 from app.services.people import CurrentPerson, PmmcAccount
 
@@ -26,7 +26,8 @@ def post_member(person: PmmcAccount, member: MemberForm) -> None:
 
 
 @router.put("/{member_id}", status_code=204)
-def put_member(person: PmmcAccount, member_id: int, member: MemberForm) -> None:
+def put_member(person: PmmcAccount, member_id: int, member: MemberChange) -> None:
+    """Changes only what is sent."""
     change_member(member_id, member)
 
 

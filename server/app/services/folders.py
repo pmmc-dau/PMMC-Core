@@ -51,7 +51,7 @@ def find_folders(event_id: int) -> list[Folder]:
 
 def add_folder(event_id: int, folder: FolderForm) -> None:
     with saving() as connection:
-        lock_event(connection, event_id)
+        lock_event(connection, event_id, to_add=True)
         check_active(connection, folder.assignee_id)
         connection.execute(
             """
@@ -111,6 +111,14 @@ def delete_part(part_id: int) -> None:
         ).rowcount
         if not deleted:
             raise HTTPException(422, "This is the folder's only part. Remove the folder instead")
+        # The only one left is all the photos again, not "photos 1 to 400".
+        connection.execute(
+            """
+            update team.parts set description = '' where folder_id = %(folder)s and deleted_at is null
+                and (select count(*) from team.parts where folder_id = %(folder)s and deleted_at is null) = 1
+            """,
+            {"folder": folder_id},
+        )
 
 
 def lock_folder(connection: Connection, folder_id: int) -> int | None:

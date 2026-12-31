@@ -6,7 +6,7 @@ from psycopg import Connection
 from psycopg.rows import class_row
 
 from app.core import database
-from app.models.event import Clash
+from app.models.event import Clash, CoveringChange
 
 # When each event keeps someone busy. An event over several days does so all day.
 BUSY = """
@@ -25,17 +25,23 @@ BUSY = """
 """
 
 
-def set_covering(connection: Connection, event_id: int, member_ids: list[int]) -> None:
-    """Makes exactly these members cover the event. Someone who has left can stay on it, but not be added."""
+def save_covering(connection: Connection, event_id: int, change: CoveringChange) -> None:
     connection.execute(
-        "delete from team.event_coverage where event_id = %s and member_id <> all(%s::bigint[])", [event_id, member_ids]
+        "delete from team.event_coverage where event_id = %s and member_id = any(%s::bigint[])", [event_id, change.remove]
     )
+    add_covering(connection, event_id, change.add)
+
+
+def add_covering(connection: Connection, event_id: int, member_ids: list[int]) -> None:
+    """Someone who has left can stay on the event, but not be added."""
     connection.execute(
         "insert into team.event_coverage select %s, id from team.members"
         " where id = any(%s::bigint[]) and left_at is null for share on conflict do nothing",  # see remove_member
         [event_id, member_ids],
     )
-    saved = connection.execute("select member_id from team.event_coverage where event_id = %s", [event_id]).fetchall()
+    saved = connection.execute(
+        "select 1 from team.event_coverage where event_id = %s and member_id = any(%s::bigint[])", [event_id, member_ids]
+    ).fetchall()
     if len(saved) != len(set(member_ids)):
         raise HTTPException(422, "Someone you chose is no longer on the team")
 

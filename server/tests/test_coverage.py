@@ -22,8 +22,8 @@ def add(client, name="Event", day="2026-12-23", start="18:00", end=None, last=No
     return client.post("/api/events", json=details | more, headers=PMMC)
 
 
-def cover(client, event, *members):
-    return client.put(f"/api/events/{event['id']}/covering", json=members, headers=PMMC)
+def cover(client, event, *add, remove=()):
+    return client.put(f"/api/events/{event['id']}/covering", json={"add": add, "remove": remove}, headers=PMMC)
 
 
 def test_only_active_members_can_be_chosen(client, team):
@@ -35,14 +35,43 @@ def test_only_active_members_can_be_chosen(client, team):
 def test_choosing_who_covers(client, team):
     event = add(client, covering=[team["Asha"]]).json()
     assert event["covering"] == [{"id": team["Asha"], "name": "Asha"}]
-    changed = cover(client, event, team["Bela"], team["Bela"])
+    changed = cover(client, event, team["Bela"], team["Bela"], remove=[team["Asha"]])
     assert changed.status_code == 200
     assert changed.json() == event | {"covering": [{"id": team["Bela"], "name": "Bela"}]}
 
     url, form = f"/api/events/{event['id']}", event | {"name": "New name"}
     form.pop("covering")
     assert client.put(url, json=form, headers=PMMC).json()["covering"] == changed.json()["covering"]  # left out, so kept
-    assert client.put(url, json=form | {"covering": []}, headers=PMMC).json()["covering"] == []
+    assert client.put(url, json=form | {"covering": None}, headers=PMMC).json()["covering"] == changed.json()["covering"]
+    assert client.put(url, json=form | {"covering": [team["Asha"]]}, headers=PMMC).status_code == 422  # no longer a list
+
+
+def test_choosing_keeps_people_someone_else_added(client, team):
+    event = add(client).json()
+    cover(client, event, team["Bela"])
+    # From a page opened before Bela was added.
+    assert [member["name"] for member in cover(client, event, team["Asha"]).json()["covering"]] == ["Asha", "Bela"]
+    # Someone who is there already, and someone who isn't any more, are no problem.
+    cover(client, event, remove=[team["Bela"]])
+    assert [member["name"] for member in cover(client, event, team["Asha"], remove=[team["Bela"]]).json()["covering"]] == ["Asha"]
+
+
+def test_the_edit_form_keeps_people_someone_else_added(client, team, db):
+    event = add(client).json()
+    url = f"/api/events/{event['id']}"
+
+    def save(**covering):
+        return client.put(url, json={"venue": "Hall", "covering": covering}, headers=PMMC)
+
+    save(add=[team["Bela"]])
+    both = save(add=[team["Asha"]]).json()
+    assert ([member["name"] for member in both["covering"]], both["venue"]) == (["Asha", "Bela"], "Hall")
+    # Someone who left is refused, and then nothing is saved.
+    refused = client.put(url, json={"venue": "Roof", "covering": {"add": [team["Chirag"]], "remove": [team["Asha"]]}}, headers=PMMC)
+    assert (refused.status_code, refused.json()["detail"]) == (422, "Someone you chose is no longer on the team")
+    assert client.get(url, headers=PMMC).json() == both
+    db.execute("update team.members set left_at = now() where id = %s", [team["Bela"]])
+    assert [member["name"] for member in save(remove=[team["Asha"]]).json()["covering"]] == ["Bela"]
 
 
 def test_someone_who_left_can_stay_but_not_be_added(client, team, db):
@@ -53,15 +82,15 @@ def test_someone_who_left_can_stay_but_not_be_added(client, team, db):
     assert add(client, covering=[0]).status_code == 422
 
     db.execute("update team.members set left_at = now() where id = %s", [team["Bela"]])
-    kept = cover(client, event, team["Asha"], team["Bela"]).json()
+    kept = cover(client, event, team["Asha"], team["Bela"]).json()  # Bela is on it already
     assert [member["name"] for member in kept["covering"]] == ["Asha", "Bela"]
 
 
 def test_only_the_pmmc_account_chooses(client, team):
     event = add(client).json()
     url = f"/api/events/{event['id']}/covering"
-    assert client.put(url, json=[team["Asha"]], headers=login("asha@example.com")).status_code == 403
-    assert client.put("/api/events/0/covering", json=[], headers=PMMC).status_code == 404
+    assert client.put(url, json={"add": [team["Asha"]]}, headers=login("asha@example.com")).status_code == 403
+    assert client.put("/api/events/0/covering", json={}, headers=PMMC).status_code == 404
 
 
 @pytest.mark.parametrize(
@@ -89,7 +118,7 @@ def test_busy_by_time(client, team, event, asked, clash):
 
 def test_busy_with_long_events_fests_and_itself(client, team):
     camp = add(client, "Camp", "2026-12-22", "10:00", last="2026-12-24", covering=[team["Asha"], team["Bela"]]).json()
-    fest = add(client, "Fest", "2026-12-20", None, last="2026-12-30", is_fest=True, covering=[team["Asha"]])
+    fest = add(client, "Fest", "2026-12-20", None, last="2026-12-30", covering=[team["Asha"]])
     assert fest.status_code == 201
     night = add(client, "Night", "2026-12-24", "21:00", parent_event_id=fest.json()["id"], covering=[team["Bela"]]).json()
 
@@ -106,7 +135,7 @@ def test_busy_with_long_events_fests_and_itself(client, team):
 
 
 def test_clashes_of_an_event_and_of_a_fest(client, team):
-    fest = add(client, "Fest", "2026-12-22", None, last="2026-12-24", is_fest=True).json()
+    fest = add(client, "Fest", "2026-12-22", None, last="2026-12-24").json()
     inside = {"parent_event_id": fest["id"]}
     dance = add(client, "Dance", "2026-12-23", "18:00", covering=[team["Asha"], team["Bela"]], **inside).json()
     play = add(client, "Play", "2026-12-23", "19:00", covering=[team["Asha"]], **inside).json()

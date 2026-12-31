@@ -2,7 +2,7 @@ from fastapi import HTTPException
 from psycopg.rows import class_row
 
 from app.core import config, database
-from app.models.member import Member, MemberForm, TeamMember
+from app.models.member import Member, MemberChange, MemberForm, TeamMember
 from app.services.events import saving
 
 # Convenor first, then Dy. Convenor, then by student ID (the part of the email before @).
@@ -52,14 +52,14 @@ def add_member(member: MemberForm) -> None:
         )
 
 
-def change_member(member_id: int, member: MemberForm) -> None:
+def change_member(member_id: int, member: MemberChange) -> None:
     """A new email works at once: the old account can no longer log in."""
     check_not_pmmc(member)
     with saving() as connection:
         found = connection.execute(
-            "update team.members set name = %(name)s, role = %(role)s, email = lower(%(email)s)"
-            " where id = %(id)s returning id",
-            member.model_dump() | {"id": member_id},
+            "update team.members set name = coalesce(%(name)s, name), role = coalesce(%(role)s, role),"
+            " email = coalesce(lower(%(email)s), email) where id = %(id)s returning id",
+            {"name": None, "role": None, "email": None, "id": member_id} | member.model_dump(exclude_unset=True),
         ).fetchone()
         if not found:
             raise not_found()

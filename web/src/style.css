@@ -1,0 +1,309 @@
+@import "tailwindcss";
+@import "@fontsource-variable/google-sans-flex/wght.css";
+
+@custom-variant dark (&:where([data-theme="dark"] *));
+@custom-variant short (@media (height <= 480px)); /* a phone on its side */
+
+@theme {
+  --font-sans: "Google Sans Flex Variable", system-ui, sans-serif;
+  --font-weight-medium: 500;
+  --font-weight-semibold: 540;
+  --text-xs: 0.8125rem;
+  --text-xs--line-height: 1.0625rem;
+  --text-base: 0.9375rem;
+  --text-base--line-height: 1.25rem;
+  --text-title: 1.75rem;
+  --text-title--line-height: 2.25rem;
+  --text-title--font-weight: 350;
+}
+
+:root {
+  --base: #f3f4f6;
+  --card: #ffffff;
+  --tx: #000000;
+  --tx2: #525866;
+  --line: #dfe2e7;
+  --edge: #828895;
+  --hover: #ebedf0;
+  --here: #ebedf0;
+  --canvas: #f3f4f6;
+  --ac: #0369a1;
+  --onac: #ffffff;
+  --link: #002991;
+  --ev: #ebedf0;
+  --evt: #000000;
+  --fest: #d4f0ff;
+  --festt: #000000;
+  --warn: #eaf7ff;
+  --warnline: #9bd3f0;
+  --warnt: #002991;
+}
+
+[data-theme="dark"] {
+  color-scheme: dark;
+  --base: #131314;
+  --card: #1e1f20;
+  --tx: #e3e3e3;
+  --tx2: #c4c7c5;
+  --line: #3c3e41;
+  --edge: #75787c;
+  --hover: #2d2e30;
+  --here: #2d2e30;
+  --canvas: #131314;
+  --ac: #0b76b3;
+  --link: #a8c7fa;
+  --ev: #2d2e30;
+  --evt: #e3e3e3;
+  --fest: #004a77;
+  --festt: #c2e2fd;
+  --warn: #0b3350;
+  --warnline: #3a6b8c;
+  --warnt: #c2e2fd;
+}
+
+@layer base {
+  html {
+    hanging-punctuation: first;
+  }
+  /* What gets the focus never hides under the header or the bar of a phone. */
+  @media (width < 64rem) and (height > 480px) {
+    html {
+      scroll-padding: 4.5rem 0 6rem;
+    }
+  }
+  /* Nothing scrolls sideways. */
+  html,
+  body {
+    overflow-x: clip;
+  }
+  body {
+    background: var(--base);
+    overflow-wrap: anywhere;
+  }
+  code,
+  kbd,
+  samp {
+    font-variant-numeric: slashed-zero;
+  }
+  button {
+    cursor: pointer;
+    text-align: start;
+  }
+  /* Button words stay on one line; long ones are cut short. The menu's links may still wrap. */
+  button,
+  a:is([class*="press"]):not(nav a) {
+    max-width: 100%;
+    white-space: nowrap;
+  }
+  button {
+    overflow: clip;
+    text-overflow: ellipsis;
+  }
+  button span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  /* Keeps a long list of names from squeezing out the event's name beside it. */
+  button > span.text-right {
+    max-width: 40%;
+  }
+  :focus-visible {
+    outline: 2px solid var(--link);
+    outline-offset: 2px;
+  }
+}
+
+/* A white card on the grey page. */
+@utility panel {
+  border-radius: 28px;
+  background: var(--card);
+  box-shadow: 0 0 20px rgb(0 0 0 / .04);
+}
+
+/* A panel that opens over the page. */
+.popup {
+  animation: pop .15s ease-out;
+}
+[data-theme="dark"] .popup {
+  border: 1px solid var(--line);
+}
+
+/* Only shown when it takes a moment. */
+.loading {
+  animation: wait .3s step-end backwards;
+}
+
+/* Anything that can be pressed. */
+@utility press {
+  transition: scale .15s ease-out, background-color .15s;
+
+  &:hover {
+    background-color: var(--hover);
+  }
+  &:active {
+    scale: .95;
+    transition-duration: .1s;
+  }
+}
+
+/* A button with a grey background. */
+@utility press-grey {
+  @apply press;
+  background-color: var(--hover);
+
+  &:hover {
+    background-color: color-mix(in srgb, var(--hover), var(--tx) 7%);
+  }
+}
+
+/* The name of an event, which opens it. Fingers can press a little above and under it. */
+@utility event-link {
+  &:hover {
+    text-decoration: underline;
+  }
+  @media (width < 48rem) {
+    position: relative;
+    padding-block: 13px;
+  }
+}
+
+/* A button beside a title or in a row. Fingers can press a little outside it. */
+@utility press-small {
+  @apply press-grey relative inline-flex h-9 shrink-0 items-center justify-center rounded-full px-3 text-sm font-medium;
+  overflow: visible;
+
+  &::after {
+    content: "";
+    position: absolute;
+    inset: -4px 0;
+  }
+}
+
+/* The most important button on a page. */
+@utility press-main {
+  background: var(--ac);
+  color: var(--onac);
+  transition: scale .15s ease-out, opacity .15s;
+
+  &:hover {
+    opacity: .9;
+  }
+  &:active {
+    scale: .95;
+    transition-duration: .1s;
+  }
+  &:disabled {
+    background: var(--hover);
+    color: var(--tx2);
+  }
+}
+
+/* The same, in blue. */
+@utility press-blue {
+  @apply press-small;
+  background: var(--ac);
+  color: var(--onac);
+
+  &:hover {
+    background: var(--ac);
+    opacity: .9;
+  }
+  &:disabled {
+    background: var(--hover);
+    color: var(--tx2);
+  }
+}
+
+@utility field {
+  display: block;
+  width: 100%;
+  height: 2.75rem;
+  padding: 0 12px;
+  border: 1px solid var(--edge);
+  border-radius: 14px;
+  background: var(--canvas);
+
+  &::placeholder {
+    color: var(--tx2);
+    opacity: 1;
+  }
+  /* iPhones zoom in on smaller letters. */
+  @media (width < 48rem) {
+    font-size: max(16px, 1rem);
+  }
+  @media (width >= 48rem) {
+    height: 2.5rem;
+  }
+}
+
+@media (width < 48rem) {
+  select {
+    font-size: max(16px, 1rem);
+  }
+}
+
+/* Lists that open from a select, in the site's look. Other browsers show their own list. */
+@supports (appearance: base-select) {
+  select,
+  ::picker(select) {
+    appearance: base-select;
+  }
+  /* A thin arrow, as on the other buttons. */
+  select::picker-icon {
+    content: "";
+    width: 20px;
+    height: 20px;
+    margin-right: -4px;
+    background: currentColor;
+    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 -960 960 960'%3E%3Cpath d='M480-344 240-584l43-43 197 197 197-197 43 43-240 240Z'/%3E%3C/svg%3E") center / contain;
+  }
+  ::picker(select) {
+    margin-block: 4px;
+    padding: 4px;
+    border: 1px solid var(--line);
+    border-radius: 20px;
+    background: var(--card);
+    box-shadow: 0 8px 24px rgb(0 0 0 / .12);
+    color: var(--tx);
+    font-size: 0.875rem;
+    animation: pop .15s ease-out;
+  }
+  option {
+    min-height: 40px;
+    padding: 0 12px;
+    border-radius: 16px;
+  }
+  option:is(:hover, :focus-visible) {
+    background: var(--hover);
+    outline-offset: -2px;
+  }
+  option:checked {
+    font-weight: 540;
+  }
+  option::checkmark {
+    order: 1;
+    margin-left: auto;
+  }
+}
+
+@keyframes wait {
+  from {
+    visibility: hidden;
+  }
+}
+
+@keyframes pop {
+  from {
+    opacity: 0;
+    scale: .97;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}
