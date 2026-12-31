@@ -2,10 +2,11 @@
 // shortcut: the answers of the server are made up here, so this checks only the pages. Use the real server once there is a test version online.
 import assert from "node:assert/strict";
 import { after, before, beforeEach, test } from "node:test";
+import { readFileSync, rmSync } from "node:fs";
 import { chromium } from "playwright-core";
-import { createServer } from "vite";
+import { build, createServer, preview } from "vite";
 
-const url = "http://localhost:3100";
+const home = "http://localhost:3100";
 const asha = { id: 1, name: "Asha" };
 let site, browser, events, cards, sent;
 
@@ -39,14 +40,14 @@ function answer(method, path, body) {
   if (method === "POST" && path === "/events") return events[events.push(event(9, body.name, body.starts_on, body.ends_on, { ...body, covering: [asha] })) - 1];
   if (path.endsWith("/transfer")) return ((cards[0].events = []), body);
   if (path === "/me") return { kind: "pmmc", name: "PMMC", role: null, member_id: null };
-  if (path === "/members/pictures") return {};
+  if (path === "/members/pictures") return { pmmc: "data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" };
   if (path === "/members") return [asha];
   if (path === "/events") return events;
   if (path === "/cards-and-drives") return cards;
   return /^\/events\/\d+$/.test(path) ? events.find((one) => one.id === id) : [];
 }
 
-async function open(path, width = 1280) {
+async function open(path, width = 1280, url = home) {
   const page = await browser.newPage({ viewport: { width, height: 900 } });
   page.setDefaultTimeout(10_000);
   page.on("pageerror", (error) => assert.fail(error));
@@ -101,4 +102,23 @@ test("changing the menu in one tab doesn't make another ask the server", async (
   await page.waitForTimeout(300);
   assert.equal(asked, 0);
   await Promise.all([page.waitForRequest(/\/api\/me$/), change("supabase.auth.token")]);
+});
+
+test("the built site works under the security rules of vercel.json", async (t) => {
+  const outDir = "node_modules/.tests"; // out of the way, and ignored by git
+  const headers = Object.fromEntries(JSON.parse(readFileSync("../vercel.json", "utf8")).headers[0].headers.map(({ key, value }) => [key, value]));
+  await build({ build: { outDir }, logLevel: "error" });
+  const built = await preview({ build: { outDir }, preview: { port: 3101, headers }, logLevel: "error" });
+  t.after(async () => (await built.close(), rmSync(outDir, { recursive: true })));
+
+  const page = await open("/events?day=2099-04-11", 1280, "http://localhost:3101");
+  const refused = [];
+  page.on("console", (message) => message.type() === "error" && refused.push(message.text()));
+  await page.reload();
+  await page.getByRole("listitem").first().waitFor();
+  assert.ok(await page.evaluate(() => document.documentElement.dataset.theme && document.fonts.ready.then((fonts) => [...fonts].some(({ status }) => status === "loaded"))));
+  await page.locator('img[src^="data:"]').first().evaluate((picture) => picture.decode());
+  assert.deepEqual(refused, []);
+  await page.evaluate(() => document.body.append(Object.assign(document.createElement("script"), { textContent: "window.bad = 1" })));
+  assert.equal(await page.evaluate(() => window.bad), undefined); // a foreign script does not run
 });
